@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>ZO24 Warehouse — Mobil</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        :root {
+            --bg: #f5f6f8;
+            --card: #ffffff;
+            --border: #e5e7eb;
+            --primary: #2563eb;
+            --primary-light: #dbeafe;
+            --primary-dark: #1e40af;
+            --green: #10b981;
+            --green-bg: #d1fae5;
+            --green-text: #065f46;
+            --orange: #f59e0b;
+            --orange-bg: #fef3c7;
+            --orange-text: #92400e;
+            --red: #ef4444;
+            --red-bg: #fee2e2;
+            --red-text: #991b1b;
+            --text: #1f2937;
+            --text-secondary: #6b7280;
+            --text-light: #9ca3af;
+            --header-bg: #232936;
+            --sidebar-bg: #1a1f2e;
+        }
+
+        html, body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100dvh;
+            overflow-x: hidden;
+            font-size: 16px;
+        }
+
+        /* ── Mobile Header ── */
+        .mobile-header {
+            background: var(--header-bg);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            height: 56px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .hamburger {
+            width: 48px;
+            height: 48px;
+            background: none;
+            border: none;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 8px;
+            margin: -8px;
+        }
+
+        .hamburger:active { background: rgba(255,255,255,0.1); }
+
+        .hamburger svg { width: 24px; height: 24px; }
+
+        .mobile-logo {
+            font-size: 18px;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -0.5px;
+        }
+
+        .mobile-logo span { color: var(--primary); }
+
+        .header-count-mobile {
+            color: var(--green);
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        /* ── Hamburger Menu Overlay ── */
+        .menu-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            display: none;
+        }
+
+        .menu-overlay.open { display: block; }
+
+        .slide-menu {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100%;
+            background: var(--sidebar-bg);
+            z-index: 201;
+            transition: left 0.3s ease;
+            padding: 20px;
+            color: #fff;
+            overflow-y: auto;
+        }
+
+        .slide-menu.open { left: 0; }
+
+        .slide-menu-header {
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .slide-menu-header span { color: var(--primary); }
+
+        .slide-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 12px;
+            font-size: 16px;
+            color: rgba(255,255,255,0.7);
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .slide-menu-item:active, .slide-menu-item.active {
+            background: rgba(37, 99, 235, 0.2);
+            color: #fff;
+        }
+
+        .slide-menu-item svg { width: 20px; height: 20px; }
+
+        .slide-menu-footer {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+        }
+
+        .slide-menu-footer a {
+            display: block;
+            padding: 14px;
+            text-align: center;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            color: rgba(255,255,255,0.5);
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        /* ── Pull to Refresh ── */
+        .ptr-indicator {
+            text-align: center;
+            padding: 0;
+            height: 0;
+            overflow: hidden;
+            transition: height 0.2s, padding 0.2s;
+            color: var(--text-light);
+            font-size: 14px;
+            background: var(--bg);
+        }
+
+        .ptr-indicator.pulling {
+            height: 50px;
+            padding: 14px;
+        }
+
+        .ptr-indicator.refreshing {
+            height: 50px;
+            padding: 14px;
+        }
+
+        /* ── Pages ── */
+        .page {
+            display: none;
+            padding: 16px 16px 100px;
+        }
+
+        .page.active { display: block; }
+
+        /* ── Scan Page ── */
+        .scan-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+
+        .scan-card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .scan-card-title svg {
+            width: 20px;
+            height: 20px;
+            color: var(--primary);
+        }
+
+        .scan-input-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .scan-input-wrap {
+            flex: 1;
+            position: relative;
+        }
+
+        .scan-input {
+            width: 100%;
+            padding: 16px 14px;
+            font-size: 20px;
+            font-weight: 600;
+            background: #f9fafb;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            letter-spacing: 1px;
+        }
+
+        .scan-input:focus {
+            border-color: var(--primary);
+            background: #fff;
+        }
+
+        .scan-input::placeholder {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            font-size: 16px;
+            letter-spacing: 0;
+            font-weight: 400;
+            color: var(--text-light);
+        }
+
+        .camera-btn {
+            width: 56px;
+            height: 56px;
+            background: var(--primary);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .camera-btn:active { background: #1d4ed8; transform: scale(0.95); }
+        .camera-btn svg { width: 24px; height: 24px; }
+
+        .quick-scans {
+            margin-top: 12px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .quick-scans-label {
+            font-size: 12px;
+            color: var(--text-light);
+            width: 100%;
+            margin-bottom: 2px;
+        }
+
+        .quick-scan-btn {
+            padding: 8px 12px;
+            background: #f3f4f6;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            cursor: pointer;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            min-height: 40px;
+        }
+
+        .quick-scan-btn:active { background: var(--primary-light); border-color: var(--primary); }
+
+        .quick-scan-btn.scanned {
+            border-color: var(--green);
+            color: var(--green);
+            opacity: 0.5;
+        }
+
+        /* ── Result Card ── */
+        .result-card {
+            background: var(--card);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            animation: slideUp 0.25s ease;
+        }
+
+        .result-card.matched { border-color: var(--primary); }
+        .result-card.already-packed { border-color: var(--green); }
+        .result-card.not-found { border-color: var(--red); }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .result-header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .result-po { font-size: 13px; color: var(--text-secondary); }
+        .result-product { font-size: 20px; font-weight: 700; margin-top: 4px; }
+        .result-variant { font-size: 15px; color: var(--text-secondary); margin-top: 2px; }
+
+        .result-supplier {
+            background: #f3f4f6;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .result-box-assignment {
+            background: var(--primary);
+            margin: 16px;
+            padding: 24px;
+            border-radius: 12px;
+            text-align: center;
+            color: #fff;
+        }
+
+        .result-box-label {
+            font-size: 14px;
+            opacity: 0.85;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .result-box-number {
+            font-size: 52px;
+            font-weight: 900;
+            letter-spacing: -2px;
+            line-height: 1.1;
+        }
+
+        .result-order-info {
+            padding: 12px 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .info-item .label {
+            color: var(--text-light);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .info-item .value {
+            font-weight: 600;
+            margin-top: 2px;
+            font-size: 15px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .status-badge.ordered { background: var(--primary-light); color: var(--primary-dark); }
+        .status-badge.received { background: var(--green-bg); color: var(--green-text); }
+
+        /* ── Pack Button (Mobile) ── */
+        .pack-btn-wrap { padding: 4px 16px 16px; }
+
+        .pack-btn {
+            width: 100%;
+            padding: 18px;
+            font-size: 20px;
+            font-weight: 800;
+            background: var(--green);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            min-height: 56px;
+            transition: all 0.15s;
+        }
+
+        .pack-btn:active { transform: scale(0.97); background: #059669; }
+
+        .pack-btn:disabled {
+            background: #e5e7eb;
+            color: var(--text-light);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .pack-btn.packed {
+            background: var(--green-bg);
+            color: var(--green-text);
+        }
+
+        .already-packed-msg {
+            text-align: center;
+            padding: 16px;
+            color: var(--green-text);
+            font-size: 16px;
+            font-weight: 600;
+            background: var(--green-bg);
+        }
+
+        .not-found-msg { text-align: center; padding: 32px 16px; }
+        .not-found-msg .icon { font-size: 40px; margin-bottom: 8px; color: var(--red); }
+        .not-found-msg .title { font-size: 18px; font-weight: 700; color: var(--red-text); }
+        .not-found-msg .desc { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
+
+        /* ── Flash Feedback ── */
+        .flash-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(16, 185, 129, 0.15);
+            z-index: 500;
+            pointer-events: none;
+            animation: flashFade 0.6s ease forwards;
+        }
+
+        @keyframes flashFade { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+        .flash-check {
+            position: fixed;
+            top: 45%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 501;
+            pointer-events: none;
+            animation: checkPop 0.6s ease forwards;
+        }
+
+        .flash-check svg { width: 120px; height: 120px; }
+
+        @keyframes checkPop {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            25% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+            40% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        /* ── Empty State ── */
+        .scan-empty {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--text-secondary);
+        }
+
+        .scan-empty svg {
+            width: 72px;
+            height: 72px;
+            margin-bottom: 16px;
+            color: var(--text-light);
+            opacity: 0.35;
+        }
+
+        .scan-empty .title { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+        .scan-empty .desc { font-size: 15px; }
+
+        /* ── Recent Scans ── */
+        .recent-section { margin-top: 16px; }
+
+        .section-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .recent-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 15px;
+        }
+
+        .recent-item .time { color: var(--text-light); font-size: 13px; min-width: 48px; }
+        .recent-item .name { flex: 1; font-weight: 500; }
+        .recent-item .box { font-weight: 700; color: var(--primary); font-size: 14px; }
+
+        /* ── Kasser Page ── */
+        .kasse-grid { display: grid; gap: 12px; }
+
+        .kasse-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            min-height: 48px;
+        }
+
+        .kasse-card:active { transform: scale(0.98); }
+        .kasse-card.complete { border-color: var(--green); }
+
+        .kasse-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .kasse-number { font-size: 20px; font-weight: 700; }
+
+        .kasse-badge {
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .kasse-badge.pending { background: var(--orange-bg); color: var(--orange-text); }
+        .kasse-badge.ready { background: var(--green-bg); color: var(--green-text); }
+
+        .kasse-progress-bar {
+            height: 6px;
+            background: #f3f4f6;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .kasse-progress-fill {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 3px;
+            transition: width 0.4s ease;
+        }
+
+        .kasse-card.complete .kasse-progress-fill { background: var(--green); }
+
+        .kasse-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .kasse-stats .done { color: var(--green-text); font-weight: 600; }
+
+        .kasse-customer { font-size: 13px; color: var(--text-light); margin-top: 6px; }
+
+        /* ── Swipe Kasse Detail ── */
+        .kasse-detail {
+            display: none;
+            animation: slideUp 0.25s ease;
+        }
+
+        .kasse-detail.open { display: block; }
+
+        .kasse-detail-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .kasse-back-btn {
+            width: 48px;
+            height: 48px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--text);
+        }
+
+        .kasse-back-btn:active { background: #f3f4f6; }
+        .kasse-back-btn svg { width: 20px; height: 20px; }
+
+        .kasse-detail-title { font-size: 22px; font-weight: 700; }
+
+        .kasse-product {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 48px;
+        }
+
+        .product-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .product-dot.packed { background: var(--green); }
+        .product-dot.pending { background: var(--orange); }
+
+        .product-info { flex: 1; }
+        .product-name { font-weight: 600; font-size: 16px; }
+        .product-meta { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+        .product-status-text { font-size: 13px; font-weight: 600; }
+        .product-status-text.packed { color: var(--green-text); }
+        .product-status-text.pending { color: var(--orange-text); }
+
+        /* ── Historik Page ── */
+        .historik-empty {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--text-secondary);
+        }
+
+        .historik-item {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 48px;
+        }
+
+        .historik-item .h-time {
+            font-size: 13px;
+            color: var(--text-light);
+            min-width: 48px;
+        }
+
+        .historik-item .h-name {
+            flex: 1;
+            font-weight: 500;
+            font-size: 15px;
+        }
+
+        .historik-item .h-box {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 14px;
+        }
+
+        /* ── Stats summary ── */
+        .stats-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .mini-stat {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+        }
+
+        .mini-stat .num { font-size: 28px; font-weight: 800; }
+        .mini-stat .num.green { color: var(--green-text); }
+        .mini-stat .num.orange { color: var(--orange-text); }
+        .mini-stat .lbl { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+        .reset-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-secondary);
+            font-size: 15px;
+            cursor: pointer;
+            min-height: 48px;
+            margin-top: 16px;
+        }
+
+        .reset-btn:active { background: var(--red-bg); color: var(--red-text); border-color: var(--red); }
+
+        /* ── Bottom Navigation ── */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            background: var(--card);
+            border-top: 1px solid var(--border);
+            display: flex;
+            z-index: 100;
+            padding-bottom: env(safe-area-inset-bottom);
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+        }
+
+        .nav-btn {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            background: none;
+            border: none;
+            color: var(--text-light);
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            min-height: 48px;
+            padding: 6px 0;
+        }
+
+        .nav-btn.active { color: var(--primary); }
+        .nav-btn svg { width: 22px; height: 22px; }
+
+        /* ── Camera Simulator Modal ── */
+        .camera-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 400;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .camera-modal.open { display: flex; }
+
+        .camera-viewfinder {
+            width: 280px;
+            height: 280px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 20px;
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        .camera-viewfinder::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 10%;
+            right: 10%;
+            height: 2px;
+            background: var(--red);
+            animation: scanLine 2s ease-in-out infinite;
+        }
+
+        @keyframes scanLine {
+            0%, 100% { top: 30%; }
+            50% { top: 70%; }
+        }
+
+        .camera-text {
+            color: rgba(255,255,255,0.7);
+            font-size: 16px;
+            margin-bottom: 24px;
+        }
+
+        .camera-close-btn {
+            padding: 16px 32px;
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            min-height: 48px;
+        }
+
+        .camera-sim-btn {
+            padding: 16px 32px;
+            background: var(--primary);
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            min-height: 48px;
+            margin-bottom: 12px;
+        }
+
+        /* ── Landscape ── */
+        @media (orientation: landscape) and (max-height: 500px) {
+            .result-box-number { font-size: 36px; }
+            .result-box-assignment { padding: 14px; margin: 10px 16px; }
+            .pack-btn { padding: 14px; min-height: 48px; font-size: 18px; }
+            .bottom-nav { height: 52px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Mobile Header -->
+<div class="mobile-header">
+    <div class="header-left">
+        <button class="hamburger" id="hamburgerBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="mobile-logo">ZO24 <span>ZINTRA</span></div>
+    </div>
+    <div class="header-count-mobile" id="headerCount">0/0</div>
+</div>
+
+<!-- Pull to Refresh Indicator -->
+<div class="ptr-indicator" id="ptrIndicator">Opdaterer...</div>
+
+<!-- Hamburger Menu -->
+<div class="menu-overlay" id="menuOverlay"></div>
+<div class="slide-menu" id="slideMenu">
+    <div class="slide-menu-header">ZO24 <span>ZINTRA</span></div>
+    <div class="slide-menu-item active" data-page="scan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="11" y1="8" x2="11" y2="16"/><line x1="15" y1="8" x2="15" y2="16"/></svg>
+        Scan
+    </div>
+    <div class="slide-menu-item" data-page="kasser">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+        Kasser
+    </div>
+    <div class="slide-menu-item" data-page="historik">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Historik
+    </div>
+    <div class="slide-menu-footer">
+        <a href="index.html">Desktop version</a>
+    </div>
+</div>
+
+<!-- ═══ SCAN PAGE ═══ -->
+<div class="page active" id="page-scan">
+    <div class="scan-card">
+        <div class="scan-card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="11" y1="8" x2="11" y2="16"/><line x1="15" y1="8" x2="15" y2="16"/><line x1="19" y1="8" x2="19" y2="16"/></svg>
+            Scan stregkode
+        </div>
+        <div class="scan-input-row">
+            <div class="scan-input-wrap">
+                <input type="text" class="scan-input" id="scanInput" placeholder="Scan EAN..." autofocus autocomplete="off" inputmode="numeric">
+            </div>
+            <button class="camera-btn" id="cameraBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </button>
+        </div>
+        <div class="quick-scans" id="quickScans"></div>
+    </div>
+
+    <div id="resultArea"></div>
+
+    <div id="emptyState" class="scan-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="11" y1="8" x2="11" y2="16"/><line x1="15" y1="8" x2="15" y2="16"/><line x1="19" y1="8" x2="19" y2="16"/></svg>
+        <div class="title">Klar til scanning</div>
+        <div class="desc">Scan en stregkode eller tryk kamera-ikonet</div>
+    </div>
+
+    <div class="recent-section" id="recentSection" style="display:none">
+        <div class="section-label">Seneste</div>
+        <div id="recentList"></div>
+    </div>
+</div>
+
+<!-- ═══ KASSER PAGE ═══ -->
+<div class="page" id="page-kasser">
+    <div class="stats-row" id="kasseStats"></div>
+    <div class="section-label">Aktive kasser</div>
+    <div class="kasse-grid" id="kasseGrid"></div>
+    <div class="kasse-detail" id="kasseDetail"></div>
+</div>
+
+<!-- ═══ HISTORIK PAGE ═══ -->
+<div class="page" id="page-historik">
+    <div class="section-label">Historik</div>
+    <div id="historikList"></div>
+
+    <div style="margin-top: 20px">
+        <div class="section-label">Indstillinger</div>
+        <button class="reset-btn" id="resetBtn">Nulstil alle data</button>
+    </div>
+</div>
+
+<!-- Bottom Navigation -->
+<div class="bottom-nav">
+    <button class="nav-btn active" data-page="scan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="11" y1="8" x2="11" y2="16"/><line x1="15" y1="8" x2="15" y2="16"/></svg>
+        Scan
+    </button>
+    <button class="nav-btn" data-page="kasser">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+        Kasser
+    </button>
+    <button class="nav-btn" data-page="historik">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Historik
+    </button>
+</div>
+
+<!-- Camera Simulator Modal -->
+<div class="camera-modal" id="cameraModal">
+    <div class="camera-viewfinder"></div>
+    <div class="camera-text">Simuleret kamera-scanner</div>
+    <button class="camera-sim-btn" id="cameraSimBtn">Simuler scan (tilfaeldigt produkt)</button>
+    <button class="camera-close-btn" id="cameraCloseBtn">Luk kamera</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  ZO24 WAREHOUSE — ZINTRA Mobile Version
+// ══════════════════════════════════════════════════════════════
+
+const DEMO_DATA = {
+    purchaseOrders: [
+        { id: '#PO-524', supplier: 'ID' },
+        { id: '#PO-525', supplier: 'Nike' },
+        { id: '#PO-526', supplier: 'TeeJays' },
+        { id: '#PO-527', supplier: 'ID' },
+    ],
+    products: [
+        { ean: '5711293018901', name: 'ID Identity Polo', variant: 'Navy / Str. L', po: '#PO-524', orderId: '#ZO44592', customer: 'Bygma Horsens', box: 44, status: 'not_received' },
+        { ean: '5711293018902', name: 'ID Identity T-shirt', variant: 'Sort / Str. M', po: '#PO-524', orderId: '#ZO44592', customer: 'Bygma Horsens', box: 44, status: 'not_received' },
+        { ean: '5711293018903', name: 'ID Identity Softshell', variant: 'Sort / Str. XL', po: '#PO-527', orderId: '#ZO44638', customer: 'Stark Vejle', box: 44, status: 'not_received' },
+        { ean: '1940119450287', name: 'Nike Dri-FIT Polo', variant: 'Hvid / Str. M', po: '#PO-525', orderId: '#ZO44701', customer: 'Hotel Scandic Aarhus', box: 231, status: 'not_received' },
+        { ean: '1940119450288', name: 'Nike Club Fleece Hoodie', variant: 'Gra / Str. L', po: '#PO-525', orderId: '#ZO44701', customer: 'Hotel Scandic Aarhus', box: 231, status: 'packed' },
+        { ean: '1940119450289', name: 'Nike Park Shorts', variant: 'Sort / Str. S', po: '#PO-525', orderId: '#ZO44815', customer: 'CrossFit Aarhus', box: 412, status: 'not_received' },
+        { ean: '5703120000341', name: 'TeeJays Luxury Stretch Polo', variant: 'Oliven / Str. L', po: '#PO-526', orderId: '#ZO44815', customer: 'CrossFit Aarhus', box: 412, status: 'not_received' },
+        { ean: '5703120000342', name: 'TeeJays Interlock T-shirt', variant: 'Hvid / Str. XL', po: '#PO-526', orderId: '#ZO44923', customer: 'Randers FC', box: 653, status: 'not_received' },
+        { ean: '5703120000343', name: 'TeeJays Sof-Tee', variant: 'Navy / Str. M', po: '#PO-526', orderId: '#ZO44923', customer: 'Randers FC', box: 653, status: 'packed' },
+        { ean: '5711293018904', name: 'ID Identity Cardigan', variant: 'Sort / Str. S', po: '#PO-527', orderId: '#ZO44923', customer: 'Randers FC', box: 653, status: 'not_received' }
+    ]
+};
+
+// ── State ──
+function loadState() {
+    const saved = localStorage.getItem('zo24_warehouse_v2');
+    if (saved) return JSON.parse(saved);
+    return JSON.parse(JSON.stringify(DEMO_DATA));
+}
+function saveState(s) { localStorage.setItem('zo24_warehouse_v2', JSON.stringify(s)); }
+
+let state = loadState();
+let recentScans = JSON.parse(localStorage.getItem('zo24_recent_v2') || '[]');
+
+// ── Navigation ──
+function navigateTo(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.slide-menu-item').forEach(i => i.classList.remove('active'));
+
+    document.getElementById('page-' + page).classList.add('active');
+    document.querySelector(`.nav-btn[data-page="${page}"]`)?.classList.add('active');
+    document.querySelector(`.slide-menu-item[data-page="${page}"]`)?.classList.add('active');
+
+    if (page === 'scan') { document.getElementById('scanInput').focus(); renderQuickScans(); }
+    if (page === 'kasser') renderKasser();
+    if (page === 'historik') renderHistorik();
+
+    closeMenu();
+}
+
+document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => navigateTo(b.dataset.page)));
+document.querySelectorAll('.slide-menu-item').forEach(i => i.addEventListener('click', () => navigateTo(i.dataset.page)));
+
+// ── Hamburger Menu ──
+const menuOverlay = document.getElementById('menuOverlay');
+const slideMenu = document.getElementById('slideMenu');
+
+document.getElementById('hamburgerBtn').addEventListener('click', () => {
+    menuOverlay.classList.add('open');
+    slideMenu.classList.add('open');
+});
+
+function closeMenu() {
+    menuOverlay.classList.remove('open');
+    slideMenu.classList.remove('open');
+}
+
+menuOverlay.addEventListener('click', closeMenu);
+
+// ── Pull to Refresh ──
+let ptrStart = 0;
+let ptrActive = false;
+const ptrIndicator = document.getElementById('ptrIndicator');
+
+document.addEventListener('touchstart', (e) => {
+    if (window.scrollY === 0) {
+        ptrStart = e.touches[0].clientY;
+        ptrActive = true;
+    }
+}, { passive: true });
+
+document.addEventListener('touchmove', (e) => {
+    if (!ptrActive) return;
+    const diff = e.touches[0].clientY - ptrStart;
+    if (diff > 60) {
+        ptrIndicator.classList.add('pulling');
+    }
+}, { passive: true });
+
+document.addEventListener('touchend', () => {
+    if (ptrIndicator.classList.contains('pulling')) {
+        ptrIndicator.classList.remove('pulling');
+        ptrIndicator.classList.add('refreshing');
+        // Simulate refresh
+        state = loadState();
+        updateHeaderCount();
+        renderQuickScans();
+        renderRecentScans();
+        setTimeout(() => {
+            ptrIndicator.classList.remove('refreshing');
+        }, 600);
+    }
+    ptrActive = false;
+});
+
+// ── Scan Logic ──
+const scanInput = document.getElementById('scanInput');
+const resultArea = document.getElementById('resultArea');
+const emptyState = document.getElementById('emptyState');
+
+let scanTimeout;
+scanInput.addEventListener('input', () => {
+    clearTimeout(scanTimeout);
+    scanTimeout = setTimeout(() => {
+        const val = scanInput.value.trim();
+        if (val.length >= 4) handleScan(val);
+    }, 300);
+});
+
+scanInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        clearTimeout(scanTimeout);
+        const val = scanInput.value.trim();
+        if (val) handleScan(val);
+    }
+});
+
+function handleScan(ean) {
+    const product = state.products.find(p => p.ean === ean);
+    if (!product) { showNotFound(ean); return; }
+    if (product.status === 'packed') { showAlreadyPacked(product); return; }
+    showProductMatch(product);
+}
+
+function getSupplierForPO(poId) {
+    const po = state.purchaseOrders.find(p => p.id === poId);
+    return po ? po.supplier : '-';
+}
+
+function showProductMatch(product) {
+    emptyState.style.display = 'none';
+    const supplier = getSupplierForPO(product.po);
+    resultArea.innerHTML = `
+        <div class="result-card matched">
+            <div class="result-header">
+                <div class="result-header-top">
+                    <div>
+                        <div class="result-po">${product.po} &middot; ${supplier}</div>
+                        <div class="result-product">${product.name}</div>
+                        <div class="result-variant">${product.variant}</div>
+                    </div>
+                    <div class="result-supplier">${supplier}</div>
+                </div>
+            </div>
+            <div class="result-box-assignment">
+                <div class="result-box-label">Skal i kasse</div>
+                <div class="result-box-number">#${product.box}</div>
+            </div>
+            <div class="result-order-info">
+                <div class="info-item"><div class="label">Ordre</div><div class="value">${product.orderId}</div></div>
+                <div class="info-item"><div class="label">Kunde</div><div class="value">${product.customer}</div></div>
+                <div class="info-item"><div class="label">EAN</div><div class="value" style="font-family:monospace;font-size:13px;">${product.ean}</div></div>
+                <div class="info-item"><div class="label">Status</div><div class="value"><span class="status-badge ordered">Ordered</span></div></div>
+            </div>
+            <div class="pack-btn-wrap">
+                <button class="pack-btn" id="packBtn" data-ean="${product.ean}">PAKKET</button>
+            </div>
+        </div>`;
+    document.getElementById('packBtn').addEventListener('click', () => packProduct(product.ean));
+    resultArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function showAlreadyPacked(product) {
+    emptyState.style.display = 'none';
+    const supplier = getSupplierForPO(product.po);
+    resultArea.innerHTML = `
+        <div class="result-card already-packed">
+            <div class="result-header">
+                <div class="result-header-top">
+                    <div>
+                        <div class="result-po">${product.po} &middot; ${supplier}</div>
+                        <div class="result-product">${product.name}</div>
+                        <div class="result-variant">${product.variant}</div>
+                    </div>
+                    <span class="status-badge received">Received</span>
+                </div>
+            </div>
+            <div class="result-box-assignment" style="background:var(--green);">
+                <div class="result-box-label">Pakket i kasse</div>
+                <div class="result-box-number">#${product.box}</div>
+            </div>
+            <div class="already-packed-msg">Allerede registreret som pakket</div>
+        </div>`;
+}
+
+function showNotFound(ean) {
+    emptyState.style.display = 'none';
+    resultArea.innerHTML = `
+        <div class="result-card not-found">
+            <div class="not-found-msg">
+                <div class="icon">?</div>
+                <div class="title">Produkt ikke fundet</div>
+                <div class="desc">EAN "${ean}" findes ikke i aktive PO'er</div>
+            </div>
+        </div>`;
+}
+
+function packProduct(ean) {
+    const product = state.products.find(p => p.ean === ean);
+    if (!product || product.status === 'packed') return;
+    product.status = 'packed';
+    saveState(state);
+    recentScans.unshift({ name: product.name, box: product.box, time: new Date().toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' }) });
+    if (recentScans.length > 20) recentScans.pop();
+    localStorage.setItem('zo24_recent_v2', JSON.stringify(recentScans));
+    showFlash();
+    const btn = document.getElementById('packBtn');
+    btn.classList.add('packed');
+    btn.textContent = 'REGISTRERET';
+    btn.disabled = true;
+    updateHeaderCount();
+    renderRecentScans();
+    renderQuickScans();
+    setTimeout(() => { scanInput.value = ''; scanInput.focus(); }, 1000);
+}
+
+function showFlash() {
+    const overlay = document.createElement('div');
+    overlay.className = 'flash-overlay';
+    document.body.appendChild(overlay);
+    setTimeout(() => overlay.remove(), 600);
+    const check = document.createElement('div');
+    check.className = 'flash-check';
+    check.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+    document.body.appendChild(check);
+    setTimeout(() => check.remove(), 600);
+    if (navigator.vibrate) navigator.vibrate(150);
+}
+
+// ── Camera Simulator ──
+const cameraModal = document.getElementById('cameraModal');
+
+document.getElementById('cameraBtn').addEventListener('click', () => {
+    cameraModal.classList.add('open');
+});
+
+document.getElementById('cameraCloseBtn').addEventListener('click', () => {
+    cameraModal.classList.remove('open');
+});
+
+document.getElementById('cameraSimBtn').addEventListener('click', () => {
+    const unpacked = state.products.filter(p => p.status !== 'packed');
+    if (unpacked.length === 0) {
+        cameraModal.classList.remove('open');
+        return;
+    }
+    const random = unpacked[Math.floor(Math.random() * unpacked.length)];
+    cameraModal.classList.remove('open');
+    scanInput.value = random.ean;
+    handleScan(random.ean);
+    if (navigator.vibrate) navigator.vibrate(50);
+});
+
+// ── Recent Scans ──
+function renderRecentScans() {
+    const section = document.getElementById('recentSection');
+    const list = document.getElementById('recentList');
+    if (recentScans.length === 0) { section.style.display = 'none'; return; }
+    section.style.display = 'block';
+    list.innerHTML = recentScans.slice(0, 5).map(s => `
+        <div class="recent-item">
+            <span class="time">${s.time}</span>
+            <span class="name">${s.name}</span>
+            <span class="box">Kasse #${s.box}</span>
+        </div>`).join('');
+}
+
+// ── Quick Scans ──
+function renderQuickScans() {
+    const c = document.getElementById('quickScans');
+    c.innerHTML = '<span class="quick-scans-label">Demo — tryk for at scanne:</span>' +
+        state.products.map(p => {
+            const scanned = p.status === 'packed';
+            return `<button class="quick-scan-btn ${scanned ? 'scanned' : ''}" data-ean="${p.ean}" title="${p.name}">${p.ean.slice(-5)}</button>`;
+        }).join('');
+    c.querySelectorAll('.quick-scan-btn').forEach(btn => {
+        btn.addEventListener('click', () => { scanInput.value = btn.dataset.ean; handleScan(btn.dataset.ean); });
+    });
+}
+
+// ── Kasser ──
+let kasseDetailOpen = false;
+
+function getBoxStats() {
+    const m = {};
+    state.products.forEach(p => {
+        if (!m[p.box]) m[p.box] = { id: p.box, total: 0, packed: 0, products: [] };
+        m[p.box].total++;
+        if (p.status === 'packed') m[p.box].packed++;
+        m[p.box].products.push(p);
+    });
+    return Object.values(m).sort((a, b) => a.id - b.id);
+}
+
+function renderKasser() {
+    kasseDetailOpen = false;
+    document.getElementById('kasseDetail').classList.remove('open');
+    document.getElementById('kasseDetail').innerHTML = '';
+
+    const boxes = getBoxStats();
+    const packed = state.products.filter(p => p.status === 'packed').length;
+    const total = state.products.length;
+
+    document.getElementById('kasseStats').innerHTML = `
+        <div class="mini-stat"><div class="num green">${packed}</div><div class="lbl">Received</div></div>
+        <div class="mini-stat"><div class="num orange">${total - packed}</div><div class="lbl">Ordered</div></div>`;
+
+    const grid = document.getElementById('kasseGrid');
+    grid.style.display = 'grid';
+    grid.innerHTML = boxes.map(box => {
+        const pct = box.total > 0 ? Math.round((box.packed / box.total) * 100) : 0;
+        const isComplete = box.packed === box.total;
+        const customers = [...new Set(box.products.map(p => p.customer))].join(', ');
+        return `
+            <div class="kasse-card ${isComplete ? 'complete' : ''}" data-box="${box.id}">
+                <div class="kasse-card-top">
+                    <div class="kasse-number">Kasse #${box.id}</div>
+                    <div class="kasse-badge ${isComplete ? 'ready' : 'pending'}">${isComplete ? 'Received' : 'Active'}</div>
+                </div>
+                <div class="kasse-progress-bar"><div class="kasse-progress-fill" style="width:${pct}%"></div></div>
+                <div class="kasse-stats">
+                    <span><span class="done">${box.packed}</span> / ${box.total} pakket</span>
+                    <span>${isComplete ? 'Klar' : `${box.total - box.packed} mangler`}</span>
+                </div>
+                <div class="kasse-customer">${customers}</div>
+            </div>`;
+    }).join('');
+
+    grid.querySelectorAll('.kasse-card').forEach(card => {
+        card.addEventListener('click', () => openKasseDetail(parseInt(card.dataset.box)));
+    });
+}
+
+function openKasseDetail(boxId) {
+    const box = getBoxStats().find(b => b.id === boxId);
+    if (!box) return;
+
+    kasseDetailOpen = true;
+    document.getElementById('kasseGrid').style.display = 'none';
+    document.getElementById('kasseStats').style.display = 'none';
+    document.querySelector('#page-kasser .section-label').style.display = 'none';
+
+    const detail = document.getElementById('kasseDetail');
+    detail.classList.add('open');
+    detail.innerHTML = `
+        <div class="kasse-detail-header">
+            <button class="kasse-back-btn" id="kasseBackBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <div class="kasse-detail-title">Kasse #${boxId}</div>
+        </div>
+        ${box.products.map(p => {
+            const isPacked = p.status === 'packed';
+            return `
+                <div class="kasse-product">
+                    <div class="product-dot ${isPacked ? 'packed' : 'pending'}"></div>
+                    <div class="product-info">
+                        <div class="product-name">${p.name}</div>
+                        <div class="product-meta">${p.variant} &middot; ${p.orderId}</div>
+                    </div>
+                    <div class="product-status-text ${isPacked ? 'packed' : 'pending'}">${isPacked ? 'Received' : 'Ordered'}</div>
+                </div>`;
+        }).join('')}`;
+
+    document.getElementById('kasseBackBtn').addEventListener('click', () => {
+        document.getElementById('kasseGrid').style.display = 'grid';
+        document.getElementById('kasseStats').style.display = 'grid';
+        document.querySelector('#page-kasser .section-label').style.display = 'block';
+        detail.classList.remove('open');
+        detail.innerHTML = '';
+        kasseDetailOpen = false;
+    });
+}
+
+// ── Swipe gesture for kasse detail ──
+let touchStartX = 0;
+document.getElementById('page-kasser').addEventListener('touchstart', (e) => {
+    touchStartX = e.touches[0].clientX;
+}, { passive: true });
+
+document.getElementById('page-kasser').addEventListener('touchend', (e) => {
+    const diff = e.changedTouches[0].clientX - touchStartX;
+    if (kasseDetailOpen && diff > 80) {
+        // Swipe right = back
+        document.getElementById('kasseBackBtn')?.click();
+    }
+});
+
+// ── Historik ──
+function renderHistorik() {
+    const list = document.getElementById('historikList');
+    if (recentScans.length === 0) {
+        list.innerHTML = '<div class="historik-empty">Ingen scanninger endnu.<br>Scan produkter for at se historik.</div>';
+        return;
+    }
+    list.innerHTML = recentScans.map(s => `
+        <div class="historik-item">
+            <span class="h-time">${s.time}</span>
+            <span class="h-name">${s.name}</span>
+            <span class="h-box">Kasse #${s.box}</span>
+        </div>`).join('');
+}
+
+// ── Header Count ──
+function updateHeaderCount() {
+    const packed = state.products.filter(p => p.status === 'packed').length;
+    document.getElementById('headerCount').textContent = `${packed}/${state.products.length}`;
+}
+
+// ── Reset ──
+document.getElementById('resetBtn').addEventListener('click', () => {
+    if (confirm('Nulstil alle data?')) {
+        localStorage.removeItem('zo24_warehouse_v2');
+        localStorage.removeItem('zo24_recent_v2');
+        state = JSON.parse(JSON.stringify(DEMO_DATA));
+        recentScans = [];
+        saveState(state);
+        updateHeaderCount();
+        renderQuickScans();
+        renderHistorik();
+        resultArea.innerHTML = '';
+        emptyState.style.display = 'block';
+        document.getElementById('recentSection').style.display = 'none';
+    }
+});
+
+// ── Init ──
+updateHeaderCount();
+renderRecentScans();
+renderQuickScans();
+</script>
+</body>
+</html>
